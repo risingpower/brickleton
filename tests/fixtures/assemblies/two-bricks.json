@@ -1,0 +1,82 @@
+{
+  "format": "brickleton.assembly",
+  "version": 0,
+  "id": "two-bricks",
+  "name": "Two bricks",
+  "parts": [
+    {
+      "id": "p0",
+      "ldraw": "3001",
+      "colour": 4,
+      "transform": [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "step": "1",
+      "source": {
+        "path": [3]
+      }
+    },
+    {
+      "id": "p1",
+      "ldraw": "3001",
+      "colour": 14,
+      "transform": [20, -24, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "step": "2",
+      "source": {
+        "path": [5]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "a": "p0",
+      "b": "p1",
+      "kind": "stud"
+    }
+  ],
+  "tags": ["fixture"],
+  "state": {
+    "parts": {
+      "p1": {
+        "damaged": 0.25
+      }
+    }
+  },
+  "nextPartId": 2,
+  "ldraw": {
+    "mpd": false,
+    "files": [
+      {
+        "name": "two-bricks.ldr",
+        "lines": [
+          {
+            "kind": "meta",
+            "text": "0 Two bricks"
+          },
+          {
+            "kind": "meta",
+            "text": "0 Name: two-bricks.ldr"
+          },
+          {
+            "kind": "meta",
+            "text": "0 Author: Brickleton fixtures"
+          },
+          {
+            "kind": "part",
+            "name": "3001.dat",
+            "colour": 4,
+            "transform": [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+          },
+          {
+            "kind": "meta",
+            "text": "0 STEP"
+          },
+          {
+            "kind": "part",
+            "name": "3001.dat",
+            "colour": 14,
+            "transform": [20, -24, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+          }
+        ]
+      }
+    ]
+  }
+}

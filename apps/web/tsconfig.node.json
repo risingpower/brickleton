@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": ".tsbuild/node",
+    "tsBuildInfoFile": ".tsbuild/node/tsconfig.tsbuildinfo"
+  },
+  "include": ["vite.config.ts"],
+  "references": [
+    {
+      "path": "../../packages/adapters"
+    }
+  ]
+}

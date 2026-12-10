@@ -1,0 +1,37 @@
+0 Brickleton Offshore Speedboat
+0 Name: brickleton-speedboat.ldr
+0 Author: Brickleton
+0 !LICENSE CC0-1.0
+0 // Original sleek white, pastel coral & medium azure Miami offshore racing speedboat.
+0 // Orientation: -X bow (forward), +X stern (rear), Z beam, -Y up.
+
+0 // Real LDraw boat hull 2551 (bow facing -X)
+1 15 0 -16 0 0 0 1 0 1 0 -1 0 0 2551.dat
+
+0 // Pastel coral & medium azure racing deck stripes along bow
+1 353 -80 -64 0 1 0 0 0 1 0 0 0 1 3795.dat
+1 322 -80 -72 0 1 0 0 0 1 0 0 0 1 6636.dat
+1 15 -40 -64 -30 1 0 0 0 1 0 0 0 1 3623.dat
+1 15 -40 -64 30 1 0 0 0 1 0 0 0 1 3623.dat
+
+0 // Sleek raked racing windscreen (2437) facing -X
+1 43 -20 -96 0 0 0 1 0 1 0 -1 0 0 2437.dat
+
+0 // Open cockpit: helm steering wheel 3829c01 & tan sport seat
+1 0 0 -48 0 0 0 1 0 1 0 -1 0 0 3829c01.dat
+1 19 40 -48 0 0 0 1 0 1 0 -1 0 0 4079.dat
+
+0 // Rear sunpad deck & coral engine cowl
+1 15 80 -64 0 0 0 1 0 1 0 -1 0 0 3020.dat
+1 353 80 -72 0 0 0 1 0 1 0 -1 0 0 87079.dat
+1 322 70 -64 -30 1 0 0 0 1 0 0 0 1 3069b.dat
+1 322 70 -64 30 1 0 0 0 1 0 0 0 1 3069b.dat
+
+0 // Twin rear outboard racing motors & navigation lights
+1 0 115 -64 -20 1 0 0 0 1 0 0 0 1 3005.dat
+1 0 115 -64 20 1 0 0 0 1 0 0 0 1 3005.dat
+1 71 115 -40 -20 1 0 0 0 1 0 0 0 1 3005.dat
+1 71 115 -40 20 1 0 0 0 1 0 0 0 1 3005.dat
+1 36 -110 -72 -20 1 0 0 0 1 0 0 0 1 6141.dat
+1 10 -110 -72 20 1 0 0 0 1 0 0 0 1 6141.dat
+0

@@ -1,0 +1,41 @@
+0 Brickleton Harbour Patrol Boat
+0 Name: brickleton-patrol-boat.ldr
+0 Author: Brickleton
+0 !LICENSE CC0-1.0
+0 // Original Miami coast-guard / harbour patrol boat in white, rescue orange & teal.
+0 // Orientation: -X bow (forward), +X stern (rear), Z beam, -Y up.
+
+0 // Real LDraw boat hull 2551 (bow facing -X)
+1 15 0 -16 0 0 0 1 0 1 0 -1 0 0 2551.dat
+
+0 // Rescue orange & Brickleton teal patrol stripes on bow & gunwales
+1 25 -80 -64 0 1 0 0 0 1 0 0 0 1 3795.dat
+1 3 -50 -64 -30 1 0 0 0 1 0 0 0 1 3710.dat
+1 3 -50 -64 30 1 0 0 0 1 0 0 0 1 3710.dat
+1 25 30 -64 -30 1 0 0 0 1 0 0 0 1 3710.dat
+1 25 30 -64 30 1 0 0 0 1 0 0 0 1 3710.dat
+
+0 // Enclosed pilothouse cabin with steering helm 3829c01 & windscreen 3823
+1 15 10 -64 0 1 0 0 0 1 0 0 0 1 3031.dat
+1 0 -5 -72 0 0 0 1 0 1 0 -1 0 0 3829c01.dat
+1 43 -20 -112 0 0 0 1 0 1 0 -1 0 0 3823.dat
+1 15 25 -88 -30 1 0 0 0 1 0 0 0 1 3004.dat
+1 15 25 -88 30 1 0 0 0 1 0 0 0 1 3004.dat
+1 43 25 -112 -30 1 0 0 0 1 0 0 0 1 3004.dat
+1 43 25 -112 30 1 0 0 0 1 0 0 0 1 3004.dat
+1 15 10 -120 0 1 0 0 0 1 0 0 0 1 3031.dat
+
+0 // Patrol roof beacon lightbar (red / clear / blue) & radar dome
+1 71 0 -128 0 0 0 1 0 1 0 -1 0 0 3710.dat
+1 36 0 -136 -30 1 0 0 0 1 0 0 0 1 6141.dat
+1 47 0 -136 0 1 0 0 0 1 0 0 0 1 6141.dat
+1 33 0 -136 30 1 0 0 0 1 0 0 0 1 6141.dat
+1 71 35 -128 0 1 0 0 0 1 0 0 0 1 3062b.dat
+
+0 // Aft rescue deck & twin patrol outboards
+1 72 80 -64 0 0 0 1 0 1 0 -1 0 0 3020.dat
+1 25 80 -72 -30 1 0 0 0 1 0 0 0 1 3069b.dat
+1 25 80 -72 30 1 0 0 0 1 0 0 0 1 3069b.dat
+1 0 115 -64 -20 1 0 0 0 1 0 0 0 1 3005.dat
+1 0 115 -64 20 1 0 0 0 1 0 0 0 1 3005.dat
+0

@@ -1,0 +1,8 @@
+0 Original Mini Kiosk Fixture
+0 Name: mini-kiosk.ldr
+0 Author: Brickleton Tests
+0 !LICENSE Redistributable under CCAL version 2.0 : see CAreadme.txt
+1 15 100 -80 60 1 0 0 0 1 0 0 0 1 3020.dat
+1 4 80 -104 60 1 0 0 0 1 0 0 0 1 3004.dat
+1 1 120 -104 60 1 0 0 0 1 0 0 0 1 3004.dat
+0 STEP

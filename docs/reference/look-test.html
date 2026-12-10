@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>[hidden]{display:none!important}body{margin:0}</style>
+<title>Brickleton look test</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: full-bleed 3D scene, one compact control panel floating top-left, a caption bottom-left. Single deliberate daylight look. */
+:root{
+  --sky:#cfe2ee; --panel:#f7f8f5; --ink:#1e2329; --quiet:#55606a; --line:#cdd3cf; --accent:#0f7b6c; --on-accent:#ffffff;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif; --body:Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{background:var(--sky);color:var(--ink);font-family:var(--body);overflow:hidden}
+#scene{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+.panel{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(20,50,70,.18);padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px;max-width:calc(100vw - 32px);box-sizing:border-box}
+h1{margin:0;font:700 26px/1 var(--display);text-wrap:balance}
+.sub{margin:4px 0 0;font:500 14px/1.35 var(--body);color:var(--quiet);max-width:300px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:transparent;color:var(--ink);font:600 14px var(--body);height:38px;padding:0 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cap{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));right:max(16px,env(safe-area-inset-right,0px));font:500 13px/1.4 var(--body);color:#34404a;pointer-events:none}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:600 16px var(--body);color:var(--quiet);background:var(--sky)}
+@media (max-width:520px){.sub{display:none}h1{font-size:22px}.seg button{padding:0 10px;font-size:13px}}
+</style>
+
+<canvas id="scene" aria-label="3D scene: a two-storey hideout, pickup truck, speedboat and helicopter built from bricks on a baseplate"></canvas>
+<div id="loading">Building the scene…</div>
+
+<div class="panel">
+  <div>
+    <h1>Brickleton look test</h1>
+    <p class="sub">Drag to turn, scroll or pinch to zoom. Every piece is modelled as a real brick, plate, tile or slope.</p>
+  </div>
+  <div class="row">
+    <div class="seg" role="group" aria-label="Build state">
+      <button type="button" id="built" aria-pressed="true">Built</button>
+      <button type="button" id="missing" aria-pressed="false">Missing pieces</button>
+    </div>
+    <div class="seg" role="group" aria-label="Time of day">
+      <button type="button" id="day" aria-pressed="true">Day</button>
+      <button type="button" id="evening" aria-pressed="false">Evening</button>
+    </div>
+    <div class="seg" role="group" aria-label="Camera">
+      <button type="button" id="spin" aria-pressed="false">Turntable</button>
+    </div>
+  </div>
+</div>
+<p class="cap">Mockup. Generic builds made for this test, not copies of any official set.</p>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// ---------- units: 1 = one stud pitch, plate = 0.4, brick = 1.2 ----------
+const P = 0.4, B = 1.2;
+const C = {
+  white:'#f2f3f2', lgrey:'#a3a8ad', dgrey:'#646769', black:'#202326', red:'#c4281c', dred:'#7b1e17',
+  blue:'#1e5aa8', dblue:'#14305e', tan:'#d9c08f', dtan:'#8f7f63', brown:'#5a2e18', nougat:'#a5714a',
+  green:'#2c7a3a', lgreen:'#5ba64a', yellow:'#f2c82f', orange:'#e7781e', sand:'#9fb3a4', rust:'#8c4b2b'
+};
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const parts = []; // {geo, bucket, missing}
+const prep = g => { const n = g.index ? g.toNonIndexed() : g; if (!n.attributes.normal) n.computeVertexNormals(); if (!n.attributes.uv) n.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count * 2), 2)); return n; };
+function colorize(g, hex, vary) {
+  const c = new THREE.Color(hex); if (vary) c.offsetHSL(0, 0, (rnd() - 0.5) * 0.03);
+  const n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
+}
+function add(geo, hex, bucket = 'opaque', missing = false) { parts.push({ geo: colorize(geo, hex, bucket === 'opaque'), bucket, missing }); }
+
+// stud: lathe with a soft top edge, no logo
+const studGeo = prep(new THREE.LatheGeometry([new THREE.Vector2(0, 0.18), new THREE.Vector2(0.24, 0.18), new THREE.Vector2(0.285, 0.165), new THREE.Vector2(0.3, 0.13), new THREE.Vector2(0.3, 0)], 18));
+const cache = new Map();
+function brickGeo(w, d, h, studs) {
+  const k = [w, d, h, studs].join(',');
+  if (cache.has(k)) return cache.get(k);
+  const list = [prep(new RoundedBoxGeometry(w - 0.03, h - 0.012, d - 0.03, 2, 0.035).translate(w / 2, h / 2, d / 2))];
+  if (studs) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) list.push(studGeo.clone().translate(i + 0.5, h - 0.006, j + 0.5));
+  const g = mergeGeometries(list); cache.set(k, g); return g;
+}
+// brick / plate / tile: x,z = min corner, y = bottom
+function brick(x, y, z, w, d, h, hex, o = {}) {
+  const bucket = o.bucket || 'opaque';
+  add(brickGeo(w, d, h, o.studs !== false).clone().translate(x, y, z), hex, bucket, !!o.missing);
+}
+const tile = (x, y, z, w, d, hex, o = {}) => brick(x, y, z, w, d, P, hex, Object.assign({ studs: false }, o));
+const plate = (x, y, z, w, d, hex, o = {}) => brick(x, y, z, w, d, P, hex, o);
+
+// 45 degree slope: one row of studs at the high back, slope down to one plate at the front
+function slope(x, y, z, fx, fz, facing, hex, o = {}) {
+  const side = facing === '-z' || facing === '+z';
+  const w = side ? fx : fz, d = side ? fz : fx, h = B, m = 0.015;
+  const s = new THREE.Shape();
+  s.moveTo(m, m); s.lineTo(d - m, m); s.lineTo(d - m, P); s.lineTo(Math.min(1, d - 0.4), h - m); s.lineTo(m, h - m); s.lineTo(m, m);
+  let g = new THREE.ExtrudeGeometry(s, { depth: w - 0.06, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1 });
+  g.rotateY(Math.PI / 2); g.translate(0.03, 0, d); g = prep(g); // now spans x 0..w, z 0..d, low side at z=0
+  const list = [g];
+  if (o.studs !== false) for (let i = 0; i < w; i++) list.push(studGeo.clone().translate(i + 0.5, h - 0.006, d - 0.5));
+  let mg = mergeGeometries(list).translate(-w / 2, 0, -d / 2);
+  mg.rotateY({ '-z': 0, '-x': Math.PI / 2, '+z': Math.PI, '+x': -Math.PI / 2 }[facing]);
+  mg.translate(x + fx / 2, y, z + fz / 2);
+  add(mg, hex, o.bucket || 'opaque', !!o.missing);
+}
+// window: frame extruded through the wall plus a glass pane
+function windowPart(x, y, z, len, h, along, hex, o = {}) {
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(len, 0); s.lineTo(len, h); s.lineTo(0, h); s.lineTo(0, 0);
+  const hole = new THREE.Path(); const t = 0.16; hole.moveTo(t, t); hole.lineTo(t, h - t); hole.lineTo(len - t, h - t); hole.lineTo(len - t, t); hole.lineTo(t, t); s.holes.push(hole);
+  let fr = prep(new THREE.ExtrudeGeometry(s, { depth: 0.7, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 1 }));
+  let gl = prep(new THREE.BoxGeometry(len - 2 * t, h - 2 * t, 0.05).translate(len / 2, h / 2, 0.45));
+  const mullion = prep(new THREE.BoxGeometry(0.08, h - 2 * t, 0.5).translate(len / 2, h / 2, 0.35));
+  fr = mergeGeometries([fr, mullion]);
+  if (along === 'z') { fr.rotateY(-Math.PI / 2); gl.rotateY(-Math.PI / 2); fr.translate(x + 0.85, y, z); gl.translate(x + 0.85, y, z); }
+  else { fr.translate(x, y, z + 0.15); gl.translate(x, y, z + 0.15); }
+  add(fr, hex, 'opaque', !!o.missing); add(gl, '#ffffff', o.glass || 'glass', !!o.missing);
+}
+function cyl(x, y, z, r, h, hex, o = {}) { // vertical round part with a stud on top
+  const list = [prep(new THREE.CylinderGeometry(r, r, h - 0.01, 24).translate(0, h / 2, 0))];
+  if (o.stud !== false) list.push(studGeo.clone().translate(0, h - 0.006, 0));
+  add(mergeGeometries(list).translate(x, y, z), hex, o.bucket || 'opaque', !!o.missing);
+}
+function bar(a, b, r, hex, o = {}) { // bar between two points
+  const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), len = va.distanceTo(vb);
+  const g = prep(new THREE.CylinderGeometry(r, r, len, 12));
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
+  g.applyQuaternion(q); g.translate((va.x + vb.x) / 2, (va.y + vb.y) / 2, (va.z + vb.z) / 2);
+  add(g, hex, o.bucket || 'opaque', !!o.missing);
+}
+function wheel(x, y, z, r, wd, o = {}) { // axle along z
+  const prof = [[0.56, -wd / 2], [0.9, -wd / 2], [1, -wd / 2 + 0.07], [1, wd / 2 - 0.07], [0.9, wd / 2], [0.56, wd / 2]].map(p => new THREE.Vector2(p[0] * r, p[1]));
+  const tyre = prep(new THREE.LatheGeometry(prof, 28)); tyre.rotateX(Math.PI / 2); tyre.translate(x, y, z);
+  const rim = prep(new THREE.CylinderGeometry(r * 0.58, r * 0.58, wd * 0.86, 24)); rim.rotateX(Math.PI / 2); rim.translate(x, y, z);
+  const hub = prep(new THREE.CylinderGeometry(r * 0.22, r * 0.22, wd * 1.02, 12)); hub.rotateX(Math.PI / 2); hub.translate(x, y, z);
+  add(tyre, C.black, 'opaque', !!o.missing); add(rim, C.lgrey, 'opaque', !!o.missing); add(hub, C.dgrey, 'opaque', !!o.missing);
+}
+function shapeSlab(pts, x, y, z, h, hex, o = {}) { // flat shape (x,z points) extruded upward
+  const s = new THREE.Shape(); pts.forEach((p, i) => i ? s.lineTo(p[0], -p[1]) : s.moveTo(p[0], -p[1]));
+  let g = new THREE.ExtrudeGeometry(s, { depth: h - 0.04, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 });
+  g.rotateX(-Math.PI / 2); g.translate(x, y + 0.02, z); add(prep(g), hex, o.bucket || 'opaque', !!o.missing);
+}
+// running-bond wall, 1 stud thick. openings: [startCell, len, rowFrom, rowTo)
+function wall(x0, z0, len, along, y0, rows, hex, openings = [], o = {}) {
+  for (let r = 0; r < rows; r++) {
+    const free = [];
+    for (let c = 0; c < len; c++) free.push(!openings.some(op => c >= op[0] && c < op[0] + op[1] && r >= op[2] && r < op[3]));
+    let c = 0;
+    while (c < len) {
+      if (!free[c]) { c++; continue; }
+      let end = c; while (end < len && free[end]) end++;
+      let pos = c, first = r % 2 ? 2 : 4;
+      while (pos < end) {
+        const L = Math.min(first, end - pos); first = 4;
+        const studs = r === rows - 1;
+        const miss = o.missRate ? rnd() < o.missRate : false;
+        if (along === 'x') brick(x0 + pos, y0 + r * B, z0, L, 1, B, hex, { studs, missing: miss });
+        else brick(x0, y0 + r * B, z0 + pos, 1, L, B, hex, { studs, missing: miss });
+        pos += L;
+      }
+      c = end;
+    }
+  }
+}
+
+// ---------- the scene ----------
+// covered cells so hidden baseplate studs are skipped
+const covered = [[0, 14, 32, 2], [0, 16, 32, 8], [0, 24, 32, 2], [2, 4, 10, 8], [18, 3, 10, 10], [12, 2, 2, 10]];
+const isCovered = (i, j) => covered.some(c => i >= c[0] && i < c[0] + c[2] && j >= c[1] && j < c[1] + c[3]);
+{ // baseplates
+  const studs = [prep(new RoundedBoxGeometry(32, 0.32, 26, 2, 0.06).translate(16, -0.16, 13))];
+  for (let i = 0; i < 32; i++) for (let j = 0; j < 26; j++) if (!isCovered(i, j)) studs.push(studGeo.clone().translate(i + 0.5, -0.004, j + 0.5));
+  add(mergeGeometries(studs), C.lgreen);
+  add(prep(new RoundedBoxGeometry(32, 0.32, 6, 2, 0.06).translate(16, -0.16, 29)), C.dblue);
+}
+// water, beach, road, footpath
+for (let i = 0; i < 32; i += 2) for (let j = 26; j < 32; j += 2) tile(i, 0, j, 2, 2, '#ffffff', { bucket: 'water' });
+for (let i = 0; i < 32; i += 4) tile(i, 0, 24, 4, 2, C.tan);
+for (let i = 0; i < 32; i += 4) { tile(i, 0, 16, 4, 4, C.dgrey); tile(i, 0, 20, 4, 4, C.dgrey); }
+for (let i = 1; i < 32; i += 4) tile(i, P, 19.75, 2, 0.5, C.white);
+for (let i = 0; i < 32; i += 2) tile(i, 0, 14, 2, 2, C.lgrey);
+
+// hideout: two storeys
+const G0 = 0;
+wall(2, 11, 10, 'x', G0, 3, C.dgrey, [[1, 4, 0, 3], [7, 2, 0, 2]]);
+wall(11, 4, 7, 'z', G0, 3, C.dgrey, [[3, 2, 1, 3]]);
+wall(2, 4, 9, 'x', G0, 3, C.dgrey);
+wall(2, 5, 6, 'z', G0, 3, C.dgrey);
+windowPart(11, G0 + B, 7, 2, 2 * B, 'z', C.white);
+for (let k = 0; k < 8; k++) brick(3, G0 + k * 0.42, 11.3, 4, 0.4, 0.4, C.lgrey, { studs: false }); // roller door slats
+brick(3, G0 + 3.36, 11.1, 4, 0.7, 0.24, C.black, { studs: false });
+brick(9, G0, 11.35, 2, 0.3, 2 * B, C.brown, { studs: false }); // door
+plate(2, 3 * B, 4, 10, 8, C.dgrey); // first floor slab, balcony on the front and right
+wall(2, 9, 8, 'x', 4, 3, C.rust, [[1, 2, 0, 2], [5, 2, 0, 2]], { missRate: 0.07 });
+wall(9, 4, 5, 'z', 4, 3, C.rust, [[2, 2, 0, 2]], { missRate: 0.07 });
+wall(2, 4, 7, 'x', 4, 3, C.rust);
+wall(2, 5, 4, 'z', 4, 3, C.rust);
+windowPart(3, 4, 9, 2, 2 * B, 'x', C.white); windowPart(7, 4, 9, 2, 2 * B, 'x', C.white);
+brick(9.35, 4, 6, 0.3, 2, 2 * B, C.brown, { studs: false });
+plate(2, 4 + 3 * B, 4, 8, 6, C.dgrey); // roof
+for (let i = 2; i < 10; i += 2) tile(i, 4 + 3 * B + P, 9, 2, 1, C.lgrey);
+for (let k = 0; k < 3; k++) cyl(4, 8 + k * B, 6, 0.95, B, C.lgrey, { stud: k === 2 }); // water tank
+cyl(8, 8, 5.5, 0.45, B, C.white, { stud: false, missing: true });
+{ // dish
+  const dish = prep(new THREE.LatheGeometry([new THREE.Vector2(0.15, 0), new THREE.Vector2(0.6, 0.12), new THREE.Vector2(0.95, 0.35), new THREE.Vector2(1, 0.4)], 24));
+  dish.rotateX(-0.6); dish.translate(8, 8 + B + 0.05, 5.5); add(dish, C.white, 'opaque', true);
+}
+brick(4, 8.4, 9.05, 3, 0.2, 0.9, C.orange, { studs: false }); // sign board
+// balcony railing
+for (let i = 2; i < 12; i += 1) bar([i + 0.5, 3.6 + P, 11.7], [i + 0.5, 3.6 + P + 1.0, 11.7], 0.05, C.black);
+bar([2.2, 3.6 + P + 1.0, 11.7], [12, 3.6 + P + 1.0, 11.7], 0.07, C.black);
+for (let j = 4; j < 12; j += 1) bar([11.7, 3.6 + P, j + 0.5], [11.7, 3.6 + P + 1.0, j + 0.5], 0.05, C.black);
+bar([11.7, 3.6 + P + 1.0, 4.2], [11.7, 3.6 + P + 1.0, 11.7], 0.07, C.black);
+for (let i = 0; i < 10; i++) brick(12, 0, 2 + i, 2, 1, P * (i + 1), C.dgrey, { studs: i === 9 }); // stairs
+// crates and barrels
+brick(14, 0, 9, 2, 2, B, C.brown); brick(14, B, 9, 2, 2, B, C.brown, { missing: true }); brick(16, 0, 10, 2, 2, B, C.brown);
+cyl(15, 0, 12.6, 0.9, B, C.dblue); cyl(16.9, 0, 12.8, 0.9, B, C.dblue);
+
+// helipad and helicopter
+for (let i = 18; i < 28; i += 2) for (let j = 3; j < 13; j += 2) tile(i, 0, j, 2, 2, C.lgrey);
+tile(20, P, 5, 1, 6, C.yellow); tile(25, P, 5, 1, 6, C.yellow); tile(21, P, 7.5, 4, 1, C.yellow);
+{
+  const y0 = 0.9;
+  bar([19.5, 0.62, 6.4], [27.2, 0.62, 6.4], 0.11, C.dgrey); bar([19.5, 0.62, 9.6], [27.2, 0.62, 9.6], 0.11, C.dgrey);
+  bar([21.5, 0.62, 6.4], [21.5, y0, 6.8], 0.08, C.dgrey); bar([25.5, 0.62, 6.4], [25.5, y0, 6.8], 0.08, C.dgrey);
+  bar([21.5, 0.62, 9.6], [21.5, y0, 9.2], 0.08, C.dgrey); bar([25.5, 0.62, 9.6], [25.5, y0, 9.2], 0.08, C.dgrey);
+  plate(21, y0, 6, 6, 4, C.white, { studs: false });
+  brick(22, y0 + P, 6, 5, 4, B, C.blue, { studs: false });
+  slope(20, y0 + P, 6, 2, 4, '-x', '#ffffff', { bucket: 'screen', studs: false });
+  brick(23, y0 + P + B, 6, 4, 4, B, C.white, { studs: false });
+  slope(21, y0 + P + B, 6, 2, 4, '-x', '#ffffff', { bucket: 'screen', studs: false, missing: true });
+  tile(23, y0 + P + 2 * B, 6, 4, 4, C.blue);
+  brick(22, y0 + P + 0.5, 5.94, 5, 0.08, 0.25, C.white, { studs: false }); brick(22, y0 + P + 0.5, 9.98, 5, 0.08, 0.25, C.white, { studs: false });
+  brick(27, y0 + P + 0.4, 7, 5, 2, 0.8, C.white, { studs: false });
+  brick(32, y0 + P + 0.6, 7.5, 1.4, 1, 0.5, C.blue, { studs: false });
+  brick(32.2, y0 + P + 1.1, 7.6, 1, 0.8, 1.6, C.blue, { studs: false, missing: true });
+  cyl(25, y0 + P + 2 * B + P, 8, 0.45, 0.6, C.dgrey, { stud: false });
+  brick(24.6, y0 + P + 2 * B + 0.4, 7.6, 0.8, 0.8, 0.3, '#ffffff', { bucket: 'beacon', studs: false });
+  const ry = y0 + P + 2 * B + 1.0;
+  const blade = (ang, miss) => { const g = prep(new RoundedBoxGeometry(14, 0.08, 0.55, 1, 0.03)); g.rotateY(ang); g.translate(25, ry, 8); add(g, C.dgrey, 'opaque', miss); };
+  blade(0.35, true); blade(0.35 + Math.PI / 2, true);
+  const tr = prep(new RoundedBoxGeometry(0.08, 2.0, 0.3, 1, 0.02)); tr.translate(33.3, y0 + P + 1.9, 8.6); add(tr, C.dgrey);
+}
+
+// pickup truck on the road, facing -x
+{
+  const y0 = P;
+  wheel(8, y0 + 0.72, 20.05, 0.72, 0.7); wheel(8, y0 + 0.72, 23.95, 0.72, 0.7);
+  wheel(14, y0 + 0.72, 20.05, 0.72, 0.7); wheel(14, y0 + 0.72, 23.95, 0.72, 0.7);
+  plate(6, y0 + 0.62, 20.4, 10, 3.2, C.dgrey, { studs: false });
+  brick(6, y0 + 1.0, 20, 3, 4, B, C.red, { studs: false });
+  tile(6, y0 + 1.0 + B, 20, 3, 4, C.red);
+  brick(5.92, y0 + 1.25, 20.7, 0.12, 2.6, 0.6, C.lgrey, { studs: false });
+  brick(5.9, y0 + 1.5, 20.25, 0.12, 0.4, 0.3, '#ffffff', { bucket: 'glass', studs: false }); brick(5.9, y0 + 1.5, 23.35, 0.12, 0.4, 0.3, '#ffffff', { bucket: 'glass', studs: false });
+  brick(9, y0 + 1.0, 20, 3, 4, B, C.red, { studs: false });
+  slope(9, y0 + 1.0 + B, 20, 2, 4, '-x', '#ffffff', { bucket: 'screen', studs: false });
+  brick(11, y0 + 1.0 + B, 20, 1, 1, B, '#ffffff', { bucket: 'screen', studs: false }); brick(11, y0 + 1.0 + B, 23, 1, 1, B, '#ffffff', { bucket: 'screen', studs: false });
+  brick(11, y0 + 1.0 + B, 21, 1, 2, B, C.red, { studs: false });
+  plate(9, y0 + 1.0 + 2 * B, 20, 3, 4, C.red);
+  plate(12, y0 + 1.0, 20, 4, 4, C.dgrey, { studs: false });
+  brick(12, y0 + 1.4, 20, 4, 1, 0.8, C.red, { studs: false }); brick(12, y0 + 1.4, 23, 4, 1, 0.8, C.red, { studs: false });
+  brick(15, y0 + 1.4, 21, 1, 2, 0.8, C.red, { studs: false, missing: true });
+  brick(12.5, y0 + 1.4, 21, 2, 2, B, C.brown, { missing: true });
+  brick(15.95, y0 + 1.6, 20.2, 0.1, 0.5, 0.35, '#ffffff', { bucket: 'tail', studs: false }); brick(15.95, y0 + 1.6, 23.3, 0.1, 0.5, 0.35, '#ffffff', { bucket: 'tail', studs: false });
+}
+
+// jetty and speedboat
+for (let i = 4; i < 12; i += 2) tile(i, 0.75, 24, 2, 4, C.brown);
+cyl(4.5, 0, 27.5, 0.45, 0.75, C.brown, { stud: false }); cyl(11.5, 0, 27.5, 0.45, 0.75, C.brown, { stud: false });
+{
+  const hull = [[0, 0], [7.2, 0], [10, 2], [7.2, 4], [0, 4]];
+  shapeSlab(hull, 15, 0.15, 27, 1.0, C.white);
+  shapeSlab([[-0.05, -0.05], [7.25, -0.05], [10.1, 2], [7.25, 4.05], [-0.05, 4.05]], 15, 0.5, 27, 0.22, C.blue);
+  shapeSlab([[0.3, 0.3], [7, 0.3], [9.3, 2], [7, 3.7], [0.3, 3.7]], 15, 1.15, 27, 0.18, C.tan);
+  slope(21, 1.33, 27.5, 2, 3, '+x', '#ffffff', { bucket: 'screen', studs: false, missing: true });
+  brick(17, 1.33, 27.8, 1, 2.4, 0.8, C.black, { studs: false }); brick(19, 1.33, 27.8, 1, 2.4, 0.8, C.black, { studs: false });
+  brick(14.2, 0.5, 28.2, 1, 1.6, 1.5, C.dgrey, { studs: false });
+  bar([16, 1.33, 27.15], [21, 1.6, 27.15], 0.05, C.lgrey); bar([16, 1.33, 30.85], [21, 1.6, 30.85], 0.05, C.lgrey);
+}
+
+// trees, grass, flowers, lamp
+function tree(x, z) {
+  for (let k = 0; k < 2; k++) cyl(x, k * B, z, 0.45, B, C.brown, { stud: false });
+  [[2.0, 2.4, 2.4], [1.6, 2.1, 3.8], [1.1, 1.8, 5.0]].forEach(t => add(prep(new THREE.ConeGeometry(t[0], t[1], 16).translate(x, t[2] + t[1] / 2 - 0.4, z)), C.green));
+}
+tree(16, 3); tree(30, 4.5); tree(0.9, 2); tree(30.5, 11.5);
+[[13, 1], [29, 8], [1, 13], [8, 13]].forEach(p => plate(p[0], 0, p[1], 2, 1, '#4f9a3f'));
+[[13.5, 2.5, C.red], [14.5, 1.5, C.yellow], [28.5, 9.5, C.red], [2.5, 12.5, C.yellow], [29.5, 6.5, C.yellow]].forEach(f => cyl(f[0], 0, f[1], 0.42, P, f[2]));
+bar([17, P, 15.2], [17, 5.4, 15.2], 0.12, C.dgrey); bar([17, 5.4, 15.2], [17, 5.4, 16.6], 0.08, C.dgrey);
+brick(16.7, 5.0, 16.3, 0.6, 0.6, 0.4, '#ffffff', { bucket: 'lamp', studs: false });
+
+// ---------- renderer ----------
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+function skyTexture(top, bottom) {
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, top); g.addColorStop(1, bottom); x.fillStyle = g; x.fillRect(0, 0, 2, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const skies = { day: skyTexture('#9cc3dd', '#e3eef3'), evening: skyTexture('#1b2547', '#6c5a7a') };
+scene.background = skies.day;
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+
+const mats = {
+  opaque: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.22 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: '#cfe8f0', roughness: 0.05, transparent: true, opacity: 0.42, emissive: '#ffb84d', emissiveIntensity: 0 }),
+  screen: new THREE.MeshPhysicalMaterial({ color: '#9fd0e6', roughness: 0.05, transparent: true, opacity: 0.55 }),
+  water: new THREE.MeshPhysicalMaterial({ color: '#2a6cc4', roughness: 0.06, transparent: true, opacity: 0.72, clearcoat: 1 }),
+  tail: new THREE.MeshPhysicalMaterial({ color: '#d5281e', roughness: 0.1, transparent: true, opacity: 0.8, emissive: '#ff2a1a', emissiveIntensity: 0 }),
+  beacon: new THREE.MeshPhysicalMaterial({ color: '#3a7bff', roughness: 0.1, transparent: true, opacity: 0.8, emissive: '#3a7bff', emissiveIntensity: 0 }),
+  lamp: new THREE.MeshPhysicalMaterial({ color: '#fff3d6', roughness: 0.2, emissive: '#ffcf7a', emissiveIntensity: 0 })
+};
+const ghostMat = new THREE.MeshBasicMaterial({ color: '#3d7bff', transparent: true, opacity: 0.13, depthWrite: false });
+const ghostLine = new THREE.LineBasicMaterial({ color: '#2f6bff', transparent: true, opacity: 0.85 });
+
+function buildGroup(filter) {
+  const grp = new THREE.Group(), buckets = {};
+  parts.filter(filter).forEach(p => (buckets[p.bucket] = buckets[p.bucket] || []).push(p.geo));
+  Object.keys(buckets).forEach(k => {
+    const m = new THREE.Mesh(mergeGeometries(buckets[k]), mats[k]);
+    m.castShadow = k === 'opaque'; m.receiveShadow = true; grp.add(m);
+  });
+  return grp;
+}
+const complete = buildGroup(() => true);
+const present = buildGroup(p => !p.missing);
+const ghost = new THREE.Group();
+{
+  const g = mergeGeometries(parts.filter(p => p.missing).map(p => { const c = p.geo.clone(); c.deleteAttribute('color'); return c; }));
+  ghost.add(new THREE.Mesh(g, ghostMat));
+  ghost.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 35), ghostLine));
+}
+present.add(ghost); present.visible = false;
+scene.add(complete, present);
+
+const hemi = new THREE.HemisphereLight('#e6f1ff', '#5d6b4c', 0.65); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff6e8', 2.4);
+sun.position.set(-12, 48, 34); sun.target.position.set(16, 0, 16); scene.add(sun, sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 10, far: 120 });
+sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4;
+const lampLight = new THREE.PointLight('#ffbf66', 0, 16, 1.6); lampLight.position.set(17, 4.8, 16.6); scene.add(lampLight);
+const houseLight = new THREE.PointLight('#ffb35c', 0, 14, 1.4); houseLight.position.set(6, 5.5, 7); scene.add(houseLight);
+
+const camera = new THREE.PerspectiveCamera(28, 1, 1, 400);
+camera.position.set(50, 40, 64);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(12.5, 1, 17.5); controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 20; controls.maxDistance = 120; controls.maxPolarAngle = 1.32; controls.autoRotateSpeed = 0.6;
+
+const rt = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType });
+const composer = new EffectComposer(renderer, rt);
+composer.addPass(new RenderPass(scene, camera));
+const gtao = new GTAOPass(scene, camera, 1, 1);
+gtao.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.5, thickness: 1.2, scale: 1.0, samples: 16 });
+gtao.blendIntensity = 0.85;
+composer.addPass(gtao);
+composer.addPass(new OutputPass());
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false); composer.setSize(w, h);
+  camera.aspect = w / h; camera.fov = w < 600 ? 40 : 28; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+
+// ---------- controls ----------
+const set = (on, off) => { on.setAttribute('aria-pressed', 'true'); off.setAttribute('aria-pressed', 'false'); };
+const $ = id => document.getElementById(id);
+$('built').onclick = () => { set($('built'), $('missing')); complete.visible = true; present.visible = false; };
+$('missing').onclick = () => { set($('missing'), $('built')); complete.visible = false; present.visible = true; };
+function setEvening(on) {
+  scene.background = on ? skies.evening : skies.day;
+  sun.intensity = on ? 0.35 : 2.4; sun.color.set(on ? '#9fb2ff' : '#fff6e8');
+  hemi.intensity = on ? 0.18 : 0.65; scene.environmentIntensity = on ? 0.18 : 0.55;
+  lampLight.intensity = on ? 40 : 0; houseLight.intensity = on ? 25 : 0;
+  mats.glass.emissiveIntensity = on ? 1.6 : 0; mats.lamp.emissiveIntensity = on ? 3 : 0;
+  mats.tail.emissiveIntensity = on ? 1.5 : 0; mats.beacon.emissiveIntensity = on ? 2 : 0;
+}
+$('day').onclick = () => { set($('day'), $('evening')); setEvening(false); };
+$('evening').onclick = () => { set($('evening'), $('day')); setEvening(true); };
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('spin').onclick = () => { const on = $('spin').getAttribute('aria-pressed') !== 'true'; $('spin').setAttribute('aria-pressed', String(on)); controls.autoRotate = on && !reduce; };
+
+let first = true;
+renderer.setAnimationLoop(() => {
+  controls.update(); composer.render();
+  if (first) { first = false; $('loading').hidden = true; }
+});
+</script>
+
+</html>

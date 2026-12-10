@@ -1,0 +1,50 @@
+{
+  "name": "brickleton",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": "24.22.1"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @brickleton/web dev",
+    "typecheck": "tsc -b",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run --project unit",
+    "test:contract": "vitest run --project contract",
+    "parts": "node packages/parts/src/cli.ts",
+    "look": "node tools/look/src/look.ts",
+    "look:all": "node tools/look/src/look.ts --all",
+    "perf": "node tools/look/src/perf.ts",
+    "scale-test": "node tools/look/src/scale.ts",
+    "game-shots": "node tools/look/src/game-shots.ts",
+    "play-shots": "node tools/look/src/play-shots.ts",
+    "fire-shots": "node tools/look/src/fire-shots.ts",
+    "actors-diff": "node tools/look/src/actors-diff.ts",
+    "build-shots": "node tools/look/src/build-shots.ts",
+    "build-run": "node tools/look/src/build-run.ts",
+    "crate-run": "node tools/look/src/crate-run.ts",
+    "showcase": "node tools/look/src/showcase.ts",
+    "import-reader": "node tools/import-reader/src/cli.ts",
+    "import-ldraw": "node tools/import-ldraw/src/cli.ts",
+    "brickleton-vehicles": "node tools/brickleton-vehicles/src/cli.ts",
+    "bake": "node tools/bake/src/cli.ts",
+    "catalogue": "node tools/catalogue/src/cli.ts",
+    "standin": "node tools/standin/src/cli.ts",
+    "set-parts": "node tools/standin/src/set-parts.ts",
+    "builder-parts": "node tools/builder/src/cli.ts",
+    "scenery": "node tools/scenery/src/cli.ts",
+    "brickleton-builds": "node tools/brickleton-builds/src/cli.ts",
+    "people": "node tools/people/src/cli.ts",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm test:contract && pnpm look:all && pnpm perf"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.3",
+    "@types/node": "24.19.2",
+    "ajv": "8.18.0",
+    "fast-check": "4.10.2",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  }
+}

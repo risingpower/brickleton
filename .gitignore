@@ -1,0 +1,22 @@
+# Local data: LEGO-derived material, user builds, caches. Never committed.
+data/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+.tsbuild/
+*.tsbuildinfo
+.vite/
+
+# Look-harness output (screenshots, metrics)
+artifacts/
+
+# OS / editor
+.DS_Store
+.claude/
+CLAUDE.md

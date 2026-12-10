@@ -1,0 +1,71 @@
+0 Brickleton Pastel Convertible
+0 Name: brickleton-convertible.ldr
+0 Author: Brickleton
+0 !LICENSE CC0-1.0
+0 // Original Miami Beach pastel pink & coral open-top sports convertible.
+0 // Orientation: -X forward, +X rear, Z width, -Y up.
+
+0 // Four rolling wheels (rim 4624 + tyre 3641, axle along Z)
+1 71 -60 -18 -36 1 0 0 0 1 0 0 0 1 4624.dat
+1 0 -60 -18 -36 1 0 0 0 1 0 0 0 1 3641.dat
+1 71 -60 -18 36 1 0 0 0 1 0 0 0 1 4624.dat
+1 0 -60 -18 36 1 0 0 0 1 0 0 0 1 3641.dat
+1 71 60 -18 -36 1 0 0 0 1 0 0 0 1 4624.dat
+1 0 60 -18 -36 1 0 0 0 1 0 0 0 1 3641.dat
+1 71 60 -18 36 1 0 0 0 1 0 0 0 1 4624.dat
+1 0 60 -18 36 1 0 0 0 1 0 0 0 1 3641.dat
+
+0 // Chassis floor (y = -24 to -16)
+1 72 0 -24 0 1 0 0 0 1 0 0 0 1 3035.dat
+1 72 -90 -24 0 0 0 1 0 1 0 -1 0 0 3023b.dat
+1 72 90 -24 0 0 0 1 0 1 0 -1 0 0 3023b.dat
+1 71 -100 -24 0 0 0 1 0 1 0 -1 0 0 3710.dat
+1 71 100 -24 0 0 0 1 0 1 0 -1 0 0 3710.dat
+
+0 // Lower body skirt in pastel pink (29) and coral (353) accent
+1 29 -80 -32 0 0 0 1 0 1 0 -1 0 0 3020.dat
+1 29 80 -32 0 0 0 1 0 1 0 -1 0 0 3020.dat
+1 29 0 -32 -30 1 0 0 0 1 0 0 0 1 3666.dat
+1 29 0 -32 30 1 0 0 0 1 0 0 0 1 3666.dat
+1 19 0 -32 0 1 0 0 0 1 0 0 0 1 3020.dat
+
+0 // Side body panels & hood/trunk bricks (y = -56 to -32)
+1 29 -80 -56 -20 1 0 0 0 1 0 0 0 1 3004.dat
+1 29 -80 -56 20 1 0 0 0 1 0 0 0 1 3004.dat
+1 353 -80 -56 0 1 0 0 0 1 0 0 0 1 3004.dat
+1 29 80 -56 -20 1 0 0 0 1 0 0 0 1 3004.dat
+1 29 80 -56 20 1 0 0 0 1 0 0 0 1 3004.dat
+1 353 80 -56 0 1 0 0 0 1 0 0 0 1 3004.dat
+1 29 0 -56 -30 1 0 0 0 1 0 0 0 1 3009.dat
+1 29 0 -56 30 1 0 0 0 1 0 0 0 1 3009.dat
+
+0 // Headlights (front -X) & taillights (rear +X)
+1 47 -100 -48 -30 1 0 0 0 1 0 0 0 1 6141.dat
+1 47 -100 -48 30 1 0 0 0 1 0 0 0 1 6141.dat
+1 71 -100 -48 0 0 0 1 0 1 0 -1 0 0 2412b.dat
+1 36 100 -48 -30 1 0 0 0 1 0 0 0 1 6141.dat
+1 36 100 -48 30 1 0 0 0 1 0 0 0 1 6141.dat
+1 57 100 -48 -10 1 0 0 0 1 0 0 0 1 3070b.dat
+1 57 100 -48 10 1 0 0 0 1 0 0 0 1 3070b.dat
+
+0 // Smooth hood & coral centre racing stripe (y = -64 to -56)
+1 29 -70 -64 -20 1 0 0 0 1 0 0 0 1 3069b.dat
+1 29 -70 -64 20 1 0 0 0 1 0 0 0 1 3069b.dat
+1 353 -70 -64 0 1 0 0 0 1 0 0 0 1 3069b.dat
+1 29 -95 -64 0 0 0 1 0 1 0 -1 0 0 2431.dat
+
+0 // Open-top cockpit: steering wheel 3829c01 facing -X & tan seat 4079
+1 0 -20 -40 0 0 0 1 0 1 0 -1 0 0 3829c01.dat
+1 19 25 -40 0 0 0 1 0 1 0 -1 0 0 4079.dat
+
+0 // Low raked windscreen facing -X
+1 43 -40 -88 0 0 0 1 0 1 0 -1 0 0 2437.dat
+
+0 // Side door trim tiles (coral)
+1 353 0 -64 -30 1 0 0 0 1 0 0 0 1 6636.dat
+1 353 0 -64 30 1 0 0 0 1 0 0 0 1 6636.dat
+
+0 // Rear deck & subtle lip spoiler
+1 29 75 -64 0 0 0 1 0 1 0 -1 0 0 87079.dat
+1 353 95 -72 0 0 0 1 0 1 0 -1 0 0 2431.dat
+0

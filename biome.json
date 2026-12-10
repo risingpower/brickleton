@@ -1,0 +1,114 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!**/.tsbuild", "!artifacts", "!docs/reference", "!tests/fixtures/fit"] },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "suspicious": { "noExplicitAny": "error" },
+      "style": { "noNonNullAssertion": "error" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**", "!tools/import-reader/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/booklet-reader", "**/booklet-reader/**", "booklet-reader", "booklet-reader/**"],
+                    "message": "Rule 7: only tools/import-reader may touch ../booklet-reader."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/**"],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "error" },
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  { "group": ["three", "three/**"], "message": "Rule 3: core has no rendering." },
+                  {
+                    "group": ["@dimforge/**", "cannon", "cannon-es", "ammo.js", "rapier*", "**/physics/**"],
+                    "message": "Rule 3: core has no physics."
+                  },
+                  { "group": ["@brickleton/**"], "message": "Rule 3: core imports no other workspace package." },
+                  {
+                    "group": ["**/packages/**", "**/apps/**", "**/tools/**", "../../**"],
+                    "message": "Rule 3: core imports nothing outside packages/core."
+                  },
+                  {
+                    "group": ["**/booklet-reader", "**/booklet-reader/**", "booklet-reader", "booklet-reader/**"],
+                    "message": "Rule 7: only tools/import-reader may touch ../booklet-reader."
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "window": "Rule 3: core has no DOM.",
+                  "document": "Rule 3: core has no DOM.",
+                  "navigator": "Rule 3: core has no DOM.",
+                  "location": "Rule 3: core has no DOM.",
+                  "localStorage": "Rule 3: core has no DOM.",
+                  "requestAnimationFrame": "Rule 3: core has no DOM.",
+                  "performance": "Rule 3: core uses the fixed tick, not wall-clock time.",
+                  "process": "Rule 3: core is plain TypeScript, not Node."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/render/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@brickleton/core": "Rule 3: render reads core only through @brickleton/core/read and never writes to it."
+                },
+                "patterns": [
+                  {
+                    "group": ["@brickleton/**", "!@brickleton/core/read"],
+                    "message": "Rule 3: render reads core only through @brickleton/core/read and never writes to it."
+                  },
+                  {
+                    "group": ["**/packages/core/**", "../../core/**", "../core/**"],
+                    "message": "Rule 3: render reads core only through @brickleton/core/read."
+                  },
+                  {
+                    "group": ["**/booklet-reader", "**/booklet-reader/**", "booklet-reader", "booklet-reader/**"],
+                    "message": "Rule 7: only tools/import-reader may touch ../booklet-reader."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

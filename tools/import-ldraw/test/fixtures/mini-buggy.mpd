@@ -1,0 +1,14 @@
+0 FILE main.ldr
+0 Original Mini Buggy Fixture
+0 Name: main.ldr
+0 Author: Brickleton Tests
+1 4 60 -50 40 1 0 0 0 1 0 0 0 1 3020.dat
+1 0 60 -42 40 1 0 0 0 1 0 0 0 1 wheels.ldr
+0 NOFILE
+0 FILE wheels.ldr
+0 Name: wheels.ldr
+1 0 -20 0 -20 1 0 0 0 1 0 0 0 1 wheel.dat
+1 0 20 0 -20 1 0 0 0 1 0 0 0 1 wheel.dat
+1 0 -20 0 20 1 0 0 0 1 0 0 0 1 wheel.dat
+1 0 20 0 20 1 0 0 0 1 0 0 0 1 wheel.dat
+0 NOFILE

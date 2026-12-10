@@ -1,0 +1,52 @@
+0 Brickleton Star Island Yacht
+0 Name: brickleton-yacht.ldr
+0 Author: Brickleton
+0 !LICENSE CC0-1.0
+0 // Original white & navy luxury cabin cruiser with teak foredeck & flybridge for Star Island.
+0 // Orientation: -X bow (forward), +X stern (rear), Z beam, -Y up.
+
+0 // Navy & white hull base (real LDraw boat base 2622 + bow plate 2621, bow facing -X)
+1 272 0 -24 0 0 0 1 0 1 0 -1 0 0 2622.dat
+1 15 -170 -20 0 0 0 1 0 1 0 -1 0 0 2621.dat
+1 272 110 -24 0 0 0 1 0 1 0 -1 0 0 3036.dat
+1 15 110 -32 0 0 0 1 0 1 0 -1 0 0 3036.dat
+
+0 // White freeboard hull sides & navy waterline accent
+1 15 0 -48 -70 1 0 0 0 1 0 0 0 1 3008.dat
+1 15 0 -48 70 1 0 0 0 1 0 0 0 1 3008.dat
+1 15 100 -48 -70 1 0 0 0 1 0 0 0 1 3010.dat
+1 15 100 -48 70 1 0 0 0 1 0 0 0 1 3010.dat
+1 272 0 -56 -70 1 0 0 0 1 0 0 0 1 3460.dat
+1 272 0 -56 70 1 0 0 0 1 0 0 0 1 3460.dat
+
+0 // Teak wood foredeck & aft swim platform (tan 19)
+1 19 -120 -28 0 0 0 1 0 1 0 -1 0 0 3032.dat
+1 19 150 -32 0 0 0 1 0 1 0 -1 0 0 3020.dat
+1 15 -160 -36 0 0 0 1 0 1 0 -1 0 0 2431.dat
+
+0 // Main deck salon cabin with wraparound trans-light-blue windows
+1 15 20 -56 0 1 0 0 0 1 0 0 0 1 3036.dat
+1 43 -40 -104 0 0 0 1 0 1 0 -1 0 0 4176.dat
+1 43 20 -80 -50 1 0 0 0 1 0 0 0 1 3009.dat
+1 43 20 -80 50 1 0 0 0 1 0 0 0 1 3009.dat
+1 15 80 -80 -50 1 0 0 0 1 0 0 0 1 3004.dat
+1 15 80 -80 50 1 0 0 0 1 0 0 0 1 3004.dat
+1 15 20 -104 -50 1 0 0 0 1 0 0 0 1 3009.dat
+1 15 20 -104 50 1 0 0 0 1 0 0 0 1 3009.dat
+1 15 30 -112 0 1 0 0 0 1 0 0 0 1 3036.dat
+
+0 // Upper flybridge deck, helm steering wheel 3829c01 & sun lounge
+1 272 20 -120 -50 1 0 0 0 1 0 0 0 1 3666.dat
+1 272 20 -120 50 1 0 0 0 1 0 0 0 1 3666.dat
+1 43 -15 -136 0 0 0 1 0 1 0 -1 0 0 62360.dat
+1 0 10 -120 0 0 0 1 0 1 0 -1 0 0 3829c01.dat
+1 19 50 -120 0 0 0 1 0 1 0 -1 0 0 4079.dat
+
+0 // Sleek radar arch & navigation lights
+1 15 75 -136 -40 1 0 0 0 1 0 0 0 1 3005.dat
+1 15 75 -136 40 1 0 0 0 1 0 0 0 1 3005.dat
+1 15 75 -144 0 0 0 1 0 1 0 -1 0 0 3666.dat
+1 71 75 -152 0 1 0 0 0 1 0 0 0 1 6141.dat
+1 36 -80 -64 -60 1 0 0 0 1 0 0 0 1 6141.dat
+1 10 -80 -64 60 1 0 0 0 1 0 0 0 1 6141.dat
+0

@@ -1,0 +1,32 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "rootDir": "..",
+    "outDir": ".tsbuild",
+    "tsBuildInfoFile": ".tsbuild/tsconfig.tsbuildinfo"
+  },
+  "include": [
+    "**/*.ts",
+    "../packages/*/test/**/*.ts",
+    "../apps/*/test/**/*.ts",
+    "../tools/*/test/**/*.ts",
+    "../vitest.config.ts"
+  ],
+  "exclude": [".tsbuild", "fixtures"],
+  "references": [
+    { "path": "../packages/core" },
+    { "path": "../packages/parts" },
+    { "path": "../packages/bake" },
+    { "path": "../packages/render" },
+    { "path": "../packages/adapters" },
+    { "path": "../apps/web" },
+    { "path": "../tools/import-reader" },
+    { "path": "../tools/import-ldraw" },
+    { "path": "../tools/scenery" },
+    { "path": "../tools/brickleton-builds" },
+    { "path": "../tools/brickleton-vehicles" },
+    { "path": "../tools/standin" },
+    { "path": "../tools/look" }
+  ]
+}

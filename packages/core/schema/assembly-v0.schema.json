@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brickleton.com/schema/assembly-v0.schema.json",
+  "title": "Brickleton assembly, version 0",
+  "description": "The save format for one build. Source of truth: packages/core/src/assembly/types.ts. Rules this schema cannot express (unique part IDs, IDs below nextPartId, references to existing parts, LDraw source paths) are enforced by parseAssembly.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "id", "name", "parts", "connections", "tags", "state", "nextPartId"],
+  "properties": {
+    "format": { "const": "brickleton.assembly" },
+    "version": { "const": 0 },
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string" },
+    "parts": { "type": "array", "items": { "$ref": "#/$defs/part" } },
+    "connections": { "type": "array", "items": { "$ref": "#/$defs/connection" } },
+    "tags": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parts"],
+      "properties": {
+        "parts": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/partId" },
+          "additionalProperties": { "$ref": "#/$defs/partState" }
+        }
+      }
+    },
+    "nextPartId": { "type": "integer", "minimum": 0 },
+    "ldraw": { "$ref": "#/$defs/ldrawDocument" },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["importer", "source"],
+      "properties": {
+        "importer": { "type": "string" },
+        "source": { "type": "string" },
+        "sha256": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "partId": {
+      "description": "Stable part ID: \"p\" + base-36 counter. Never reused, never renumbered.",
+      "type": "string",
+      "pattern": "^p(0|[1-9a-z][0-9a-z]*)$"
+    },
+    "colour": {
+      "description": "LDraw colour code, including direct colours 0x2RRGGBB.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "transform": {
+      "description": "LDraw order: x y z a b c d e f g h i. LDU, -Y up.",
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": { "type": "number" }
+    },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "ldraw", "colour", "transform"],
+      "properties": {
+        "id": { "$ref": "#/$defs/partId" },
+        "ldraw": {
+          "description": "LDraw part ID: lower case, no .dat, forward slashes.",
+          "type": "string",
+          "pattern": "^(?!.*\\.dat$)[^\\sA-Z\\\\](?:[^A-Z\\\\]*[^\\sA-Z\\\\])?$"
+        },
+        "colour": { "$ref": "#/$defs/colour" },
+        "transform": { "$ref": "#/$defs/transform" },
+        "step": { "type": "string" },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path"],
+          "properties": {
+            "path": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0 } }
+          }
+        }
+      }
+    },
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["a", "b", "kind"],
+      "properties": {
+        "a": { "$ref": "#/$defs/partId" },
+        "b": { "$ref": "#/$defs/partId" },
+        "kind": { "enum": ["stud", "axle", "pin", "clip", "hinge", "other"] }
+      }
+    },
+    "partState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "missing": { "const": true },
+        "damaged": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "ldrawDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mpd", "files"],
+      "properties": {
+        "mpd": { "type": "boolean" },
+        "preamble": { "type": "array", "items": { "type": "string" } },
+        "files": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ldrawFile" } }
+      }
+    },
+    "ldrawFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "lines"],
+      "properties": {
+        "name": { "type": "string" },
+        "kind": { "const": "data" },
+        "nofile": { "const": true },
+        "lines": { "type": "array", "items": { "$ref": "#/$defs/ldrawLine" } }
+      }
+    },
+    "ldrawLine": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "text"],
+          "properties": { "kind": { "enum": ["meta", "geom"] }, "text": { "type": "string" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "name", "colour", "transform"],
+          "properties": {
+            "kind": { "enum": ["part", "sub"] },
+            "name": { "type": "string", "minLength": 1 },
+            "colour": { "$ref": "#/$defs/colour" },
+            "transform": { "$ref": "#/$defs/transform" }
+          }
+        }
+      ]
+    }
+  }
+}

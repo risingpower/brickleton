@@ -1,0 +1,10 @@
+{
+  "name": "@brickleton/look",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "playwright-core": "1.64.1",
+    "vite": "8.3.5"
+  }
+}

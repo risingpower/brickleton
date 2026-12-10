@@ -1,0 +1,20 @@
+{
+  "name": "@brickleton/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@brickleton/adapters": "workspace:*",
+    "@brickleton/bake": "workspace:*",
+    "@brickleton/core": "workspace:*",
+    "@brickleton/parts": "workspace:*",
+    "@brickleton/render": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "8.3.5"
+  }
+}
